@@ -60,6 +60,15 @@ public class StoreService {
     }
 
     /** 사장님이 속한 매장. 매장에 연결되지 않은 사용자는 스캔할 수 없다 */
+    /** 매장 id 별 이름. 지워진 매장도 이름을 돌려준다 (사용 이력 표시용) */
+    public java.util.Map<Long, String> namesByIds(java.util.Collection<Long> storeIds) {
+        if (storeIds.isEmpty()) {
+            return java.util.Map.of();
+        }
+        return storeRepository.findAllById(storeIds).stream()
+                .collect(java.util.stream.Collectors.toMap(Store::getId, Store::getName));
+    }
+
     public Store requireStoreOf(Long ownerUserId) {
         StoreOwner owner = ownerRepository.findByUserIdAndDeletedAtIsNull(ownerUserId)
                 .orElseThrow(() -> new IllegalArgumentException("매장에 연결된 사장님이 아닙니다."));

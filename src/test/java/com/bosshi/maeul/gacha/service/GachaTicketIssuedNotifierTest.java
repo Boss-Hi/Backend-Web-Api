@@ -28,7 +28,7 @@ import static org.mockito.Mockito.*;
 class GachaTicketIssuedNotifierTest {
 
     private static final GachaTicketIssuedEvent EVENT = new GachaTicketIssuedEvent(
-            3L, 10L, TicketEventType.PHOTO_MISSION, LocalDateTime.of(2026, 12, 28, 12, 0));
+            3L, 10L, TicketEventType.PHOTO_MISSION, "정조효공원·융건릉", LocalDateTime.of(2026, 12, 28, 12, 0));
 
     private final MessageSender messageSender = mock(MessageSender.class);
 

@@ -71,7 +71,7 @@ public class GachaTicketService implements GachaTicketIssuer {
 
     @Override
     @Transactional
-    public void issue(Long userId, TicketEventType eventType, String refKey) {
+    public void issue(Long userId, TicketEventType eventType, String refKey, String sourceLabel) {
         GachaTicketRule rule = ruleRepository.findById(eventType).orElse(null);
         if (rule == null || !rule.isEnabled() || ticketRepository.existsByUserIdAndEventTypeAndRefKey(userId, eventType, refKey)) {
             return;
@@ -81,10 +81,18 @@ public class GachaTicketService implements GachaTicketIssuer {
                 .code(QrCodes.newCode(QrCodes.TICKET_PREFIX))
                 .eventType(eventType)
                 .refKey(refKey)
+                .sourceLabel(trimLabel(sourceLabel))
                 .expiresAt(LocalDateTime.now(clock).plusDays(rule.getValidityDays()))
                 .build();
         ticketRepository.save(ticket);
-        eventPublisher.publishEvent(new GachaTicketIssuedEvent(userId, ticket.getId(), eventType, ticket.getExpiresAt()));
+        eventPublisher.publishEvent(new GachaTicketIssuedEvent(userId, ticket.getId(), eventType, ticket.getSourceLabel(), ticket.getExpiresAt()));
+    }
+
+    private static String trimLabel(String label) {
+        if (label == null || label.isBlank()) {
+            return null;
+        }
+        return label.length() > 200 ? label.substring(0, 200) : label;
     }
 
     /** 내 가챠권 (최근 순). 상품이 연결된 권에는 상품 이름이 붙는다 */
@@ -94,10 +102,12 @@ public class GachaTicketService implements GachaTicketIssuer {
                 .collect(Collectors.toMap(PrizeQr::getTicketId, Function.identity()));
         Map<Long, String> kindNames = kindRepository.findByIdIn(qrByTicket.values().stream().map(PrizeQr::getKindId).distinct().toList()).stream()
                 .collect(Collectors.toMap(OfflinePrizeKind::getId, OfflinePrizeKind::getName));
+        Map<Long, String> storeNames = storeService.namesByIds(tickets.stream().map(GachaTicket::getUsedStoreId).filter(java.util.Objects::nonNull).distinct().toList());
         LocalDateTime now = LocalDateTime.now(clock);
         return tickets.stream().map(ticket -> {
             PrizeQr qr = qrByTicket.get(ticket.getId());
-            return new TicketView(ticket, statusOf(ticket, qr != null, now), qr == null ? null : kindNames.get(qr.getKindId()));
+            return new TicketView(ticket, statusOf(ticket, qr != null, now), qr == null ? null : kindNames.get(qr.getKindId()),
+                    ticket.getUsedStoreId() == null ? null : storeNames.get(ticket.getUsedStoreId()));
         }).toList();
     }
 

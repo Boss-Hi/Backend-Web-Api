@@ -36,6 +36,10 @@ public class GachaTicket extends BaseEntity {
     @Column(name = "ref_key", nullable = false, length = 100)
     private String refKey;
 
+    /** 사용자에게 보여 줄 출처 이름. 출처가 기록되기 전에 받은 권은 null */
+    @Column(name = "source_label", length = 200)
+    private String sourceLabel;
+
     @Column(name = "expires_at", nullable = false)
     private LocalDateTime expiresAt;
 

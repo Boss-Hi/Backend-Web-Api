@@ -57,13 +57,14 @@ class GachaTicketServiceTest {
                 .thenReturn(Optional.of(GachaTicketRule.builder().enabled(true).validityDays(30).build()));
         when(ticketRepository.existsByUserIdAndEventTypeAndRefKey(any(), any(), any())).thenReturn(false);
 
-        service.issue(3L, TicketEventType.ITINERARY_COMPLETION, "itinerary:1");
+        service.issue(3L, TicketEventType.ITINERARY_COMPLETION, "itinerary:1", "화성시 · 화성 뱃놀이 축제");
 
         ArgumentCaptor<GachaTicket> saved = ArgumentCaptor.forClass(GachaTicket.class);
         verify(ticketRepository).save(saved.capture());
         assertThat(saved.getValue().getExpiresAt()).isEqualTo(NOW.plusDays(30));
         assertThat(saved.getValue().getCode()).startsWith("GT-");
-        verify(eventPublisher).publishEvent(new GachaTicketIssuedEvent(3L, null, TicketEventType.ITINERARY_COMPLETION, NOW.plusDays(30)));
+        assertThat(saved.getValue().getSourceLabel()).isEqualTo("화성시 · 화성 뱃놀이 축제");
+        verify(eventPublisher).publishEvent(new GachaTicketIssuedEvent(3L, null, TicketEventType.ITINERARY_COMPLETION, "화성시 · 화성 뱃놀이 축제", NOW.plusDays(30)));
     }
 
     @Test
@@ -71,15 +72,28 @@ class GachaTicketServiceTest {
     void issueSkipsWhenDisabledOrDuplicate() {
         when(ruleRepository.findById(TicketEventType.ITINERARY_COMPLETION))
                 .thenReturn(Optional.of(GachaTicketRule.builder().enabled(false).validityDays(30).build()));
-        service.issue(3L, TicketEventType.ITINERARY_COMPLETION, "itinerary:1");
+        service.issue(3L, TicketEventType.ITINERARY_COMPLETION, "itinerary:1", null);
 
         when(ruleRepository.findById(TicketEventType.ITINERARY_COMPLETION))
                 .thenReturn(Optional.of(GachaTicketRule.builder().enabled(true).validityDays(30).build()));
         when(ticketRepository.existsByUserIdAndEventTypeAndRefKey(3L, TicketEventType.ITINERARY_COMPLETION, "itinerary:1")).thenReturn(true);
-        service.issue(3L, TicketEventType.ITINERARY_COMPLETION, "itinerary:1");
+        service.issue(3L, TicketEventType.ITINERARY_COMPLETION, "itinerary:1", null);
 
         verify(ticketRepository, never()).save(any());
         verify(eventPublisher, never()).publishEvent(any(Object.class));
+    }
+
+    @Test
+    @DisplayName("내 가챠권은 사용한 매장 이름을 붙이고, 사용하지 않은 권은 매장 이름이 없다")
+    void myTicketsCarryUsedStoreName() {
+        GachaTicket used = GachaTicket.builder().id(10L).userId(3L).code("GT-a").usedStoreId(1L).usedAt(NOW).expiresAt(NOW.plusDays(1)).build();
+        GachaTicket fresh = GachaTicket.builder().id(11L).userId(3L).code("GT-b").expiresAt(NOW.plusDays(1)).build();
+        when(ticketRepository.findByUserIdAndDeletedAtIsNullOrderByIdDesc(3L)).thenReturn(List.of(fresh, used));
+        when(storeService.namesByIds(List.of(1L))).thenReturn(java.util.Map.of(1L, "더온전히 정조효공원점"));
+
+        List<TicketView> views = service.myTickets(3L);
+
+        assertThat(views).extracting(TicketView::usedStoreName).containsExactly(null, "더온전히 정조효공원점");
     }
 
     @Test

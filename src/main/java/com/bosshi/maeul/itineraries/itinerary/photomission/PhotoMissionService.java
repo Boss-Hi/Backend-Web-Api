@@ -271,7 +271,7 @@ public class PhotoMissionService {
             throw new IllegalArgumentException("이미 완료한 사진 미션입니다.");
         }
         if (reward) {
-            ticketIssuer.issue(userId, TicketEventType.PHOTO_MISSION, "photo-mission:" + mission.getId());
+            ticketIssuer.issue(userId, TicketEventType.PHOTO_MISSION, "photo-mission:" + mission.getId(), place.getName());
         }
         eventPublisher.publishEvent(new MissionCompletedEvent(userId, EVENT_ID_OFFSET + mission.getId(),
                 mission.getRegionCode(), mission.getSubdivisionCode()));

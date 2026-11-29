@@ -39,6 +39,15 @@ class ItineraryCompletionJudgeTest {
         assertThat(groups.getFirst().endDate()).isEqualTo(LocalDate.parse("2026-11-10"));
     }
 
+    @Test
+    @DisplayName("가챠권 출처는 시군구 이름과 주축제 이름을 · 로 잇고, 없는 쪽은 뺀다")
+    void joinsSourceLabel() {
+        assertThat(ItineraryCompletionJudge.joinLabel("화성시", "화성 뱃놀이 축제")).isEqualTo("화성시 · 화성 뱃놀이 축제");
+        assertThat(ItineraryCompletionJudge.joinLabel("화성시", null)).isEqualTo("화성시");
+        assertThat(ItineraryCompletionJudge.joinLabel(null, "화성 뱃놀이 축제")).isEqualTo("화성 뱃놀이 축제");
+        assertThat(ItineraryCompletionJudge.joinLabel(" ", null)).isNull();
+    }
+
     private static FatItineraryPeriod period(Long itineraryId, String start, String end) {
         return FatItineraryPeriod.builder().itineraryId(itineraryId).userId(7L).regionCode("11").subdivisionCode("560")
                 .startDate(LocalDate.parse(start)).endDate(LocalDate.parse(end)).build();

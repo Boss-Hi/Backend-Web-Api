@@ -107,7 +107,7 @@ public class ItineraryCompletionJudge {
         }
         Long firstItineraryId = group.itineraryIds().stream().min(Long::compare).orElseThrow();
         GachaDraw draw = gachaDrawer.draw(group.userId(), GachaType.ITINERARY_COMPLETION, "itinerary:" + firstItineraryId);
-        gachaTicketIssuer.issue(group.userId(), TicketEventType.ITINERARY_COMPLETION, "itinerary:" + firstItineraryId);
+        gachaTicketIssuer.issue(group.userId(), TicketEventType.ITINERARY_COMPLETION, "itinerary:" + firstItineraryId, sourceLabel(group, firstItineraryId));
         completionRepository.saveAll(group.itineraryIds().stream()
                 .map(itineraryId -> ItineraryCompletion.builder()
                         .userId(group.userId())
@@ -115,6 +115,23 @@ public class ItineraryCompletionJudge {
                         .gachaResultId(draw.resultId())
                         .build())
                 .toList());
+    }
+
+    /** 가챠권 출처 이름: 시군구 이름과 첫 일정의 주축제 이름. 이름을 알 수 없으면 있는 것만 쓰고, 둘 다 없으면 null */
+    private String sourceLabel(Group group, Long firstItineraryId) {
+        String subdivisionName = sigunguRepository.findWithRegionByRegionCodeAndCode(group.regionCode(), group.subdivisionCode())
+                .map(RegionSubdivisions::getName).orElse(null);
+        String festivalTitle = periodRepository.findByItineraryId(firstItineraryId).map(FatItineraryPeriod::getMainFestivalTitle).orElse(null);
+        return joinLabel(subdivisionName, festivalTitle);
+    }
+
+    static String joinLabel(String subdivisionName, String festivalTitle) {
+        boolean hasSubdivision = subdivisionName != null && !subdivisionName.isBlank();
+        boolean hasFestival = festivalTitle != null && !festivalTitle.isBlank();
+        if (hasSubdivision && hasFestival) {
+            return subdivisionName + " · " + festivalTitle;
+        }
+        return hasSubdivision ? subdivisionName : hasFestival ? festivalTitle : null;
     }
 
     /** 묶음 기간 안에 그 시군구 점령 시간이 있는 날이 있는가. 시군구는 시도·시군구 이름으로 점령 regionId 와 맞춘다 (ADR 0012) */

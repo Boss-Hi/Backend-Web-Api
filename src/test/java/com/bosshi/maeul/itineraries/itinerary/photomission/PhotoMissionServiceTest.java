@@ -95,7 +95,7 @@ class PhotoMissionServiceTest {
 
         assertThat(result.success()).isTrue();
         assertThat(result.ticketIssued()).isTrue();
-        verify(ticketIssuer).issue(3L, TicketEventType.PHOTO_MISSION, "photo-mission:7");
+        verify(ticketIssuer).issue(3L, TicketEventType.PHOTO_MISSION, "photo-mission:7", "융건릉");
         verify(publisher).publishEvent(new MissionCompletedEvent(3L, PhotoMissionService.EVENT_ID_OFFSET + 7L, "41", "590"));
     }
 
@@ -133,7 +133,7 @@ class PhotoMissionServiceTest {
 
         assertThat(result.success()).isTrue();
         assertThat(result.ticketIssued()).isFalse();
-        verify(ticketIssuer, never()).issue(any(), any(), any());
+        verify(ticketIssuer, never()).issue(any(), any(), any(), any());
     }
 
     @Test
@@ -148,7 +148,7 @@ class PhotoMissionServiceTest {
         assertThat(low.result()).isEqualTo(AttemptResult.LOW_CONFIDENCE);
         assertThat(notSame.remainingAttempts()).isEqualTo(4);
         verify(missionRepository, never()).markComplete(anyLong(), any(), anyBoolean());
-        verify(ticketIssuer, never()).issue(any(), any(), any());
+        verify(ticketIssuer, never()).issue(any(), any(), any(), any());
     }
 
     @Test
@@ -198,7 +198,7 @@ class PhotoMissionServiceTest {
 
         assertThatThrownBy(() -> service.submit(3L, 7L, jpeg(2), 37.2081, 126.9892)).hasMessageContaining("이미 완료");
 
-        verify(ticketIssuer, never()).issue(any(), any(), any());
+        verify(ticketIssuer, never()).issue(any(), any(), any(), any());
         verify(publisher, never()).publishEvent(any(MissionCompletedEvent.class));
     }
 }

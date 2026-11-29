@@ -236,7 +236,8 @@ public class DummyDataSeeder implements CommandLineRunner {
             Itinerary saved = itineraryRepository.save(itinerary);
             // 일정 서비스가 일정을 만들 때와 같이 일정 기간을 알린다 (펫 경험치의 일정 기간)
             eventPublisher.publishEvent(new ItineraryPeriodChangedEvent(saved.getId(), userId,
-                    trip.spot().region().regionCode(), trip.spot().region().code(), trip.startDate(), trip.endDate()));
+                    trip.spot().region().regionCode(), trip.spot().region().code(), trip.startDate(), trip.endDate(),
+                    trip.spot().festival().title()));
         }
         return userId;
     }

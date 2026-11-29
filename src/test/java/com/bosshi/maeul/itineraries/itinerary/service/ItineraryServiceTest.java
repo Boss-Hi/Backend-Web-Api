@@ -43,7 +43,7 @@ class ItineraryServiceTest {
     void setUp() throws Exception {
         TourRepository tourRepository = mock(TourRepository.class);
         when(tourRepository.findByContentId("1")).thenReturn(Optional.of(
-                Tour.builder().contentId("1").lDongRegnCd("11").lDongSignguCd("110").build()));
+                Tour.builder().contentId("1").title("서울 불꽃축제").lDongRegnCd("11").lDongSignguCd("110").build()));
         TourFilteringService filtering = mock(TourFilteringService.class);
         when(filtering.filterTourByCategories(any())).thenReturn(List.of());
         ItineraryRepository repository = mock(ItineraryRepository.class);
@@ -95,7 +95,7 @@ class ItineraryServiceTest {
 
         service.generateItinerary(dto);
 
-        verify(eventPublisher).publishEvent(new ItineraryPeriodChangedEvent(5L, 7L, "11", "110", dto.getStartDate(), dto.getEndDate()));
+        verify(eventPublisher).publishEvent(new ItineraryPeriodChangedEvent(5L, 7L, "11", "110", dto.getStartDate(), dto.getEndDate(), "서울 불꽃축제"));
     }
 
     @Test

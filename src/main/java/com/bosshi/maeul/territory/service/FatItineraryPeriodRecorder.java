@@ -33,6 +33,7 @@ public class FatItineraryPeriodRecorder {
         period.setSubdivisionCode(event.subdivisionCode());
         period.setStartDate(event.startDate());
         period.setEndDate(event.endDate());
+        period.setMainFestivalTitle(event.mainFestivalTitle());
         periodRepository.save(period);
     }
 }

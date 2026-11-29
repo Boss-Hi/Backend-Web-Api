@@ -174,7 +174,8 @@ public class ItineraryService {
                 hasRegion ? tour.getLDongRegnCd() : null,
                 hasRegion ? tour.getLDongSignguCd() : null,
                 itinerary.getStartDate(),
-                itinerary.getEndDate()));
+                itinerary.getEndDate(),
+                tour != null ? tour.getTitle() : null));
     }
 
     private static boolean hasText(String value) {

@@ -47,4 +47,8 @@ public class FatItineraryPeriod extends BaseEntity {
 
     @Column(name = "end_date", nullable = false)
     private LocalDate endDate;
+
+    /** 주축제 이름 (가챠권 출처 표시용 복사본). 이 열이 생기기 전의 행은 null */
+    @Column(name = "main_festival_title", length = 256)
+    private String mainFestivalTitle;
 }
