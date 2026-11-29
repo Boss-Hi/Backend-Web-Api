@@ -9,6 +9,12 @@
 
 ### In Progress
 
+- 가챠권 출처 기록
+  - 가챠권을 받을 때 어디서 받았는지 이름을 `gacha_tickets.source_label`에 저장. 사진 미션은 장소 이름, 일정 완료는 "시군구 이름 · 주축제 이름"(첫 일정 기준)이며 일정이 지워져도 바뀌지 않음
+  - `GET /api/gacha/tickets` 응답에 `eventType`, `sourceLabel`, `usedStoreName`(사용한 매장 이름) 추가. 출처가 기록되기 전에 받은 권은 `sourceLabel`이 "사진 미션 보상"/"일정 완료 보상" 기본 문구. 상태 필터는 서버에 없고 프론트가 `status`로 거름
+  - 소켓 `/private/queue/gacha-ticket-issued` 페이로드에 `sourceLabel` 추가
+  - `GachaTicketIssuer.issue`에 `sourceLabel` 인자 추가, 일정 기간 이벤트(`ItineraryPeriodChangedEvent`)와 `fat_itinerary_periods`에 주축제 이름 복사본(`main_festival_title`) 추가. 이미 있는 일정 기간 행은 주축제 이름이 비어 있어 그 일정의 출처는 시군구 이름만 쓰임
+  - `V22`: `gacha_tickets.source_label`, `fat_itinerary_periods.main_festival_title` 추가 (배포의 Flyway가 적용)
 - 수정: 가챠권 발급 알림(v0.6.1) 이후 사진 미션 성공과 일정 완료 때 500
   - Spring Modulith 2.x 가 `@TransactionalEventListener` 의 발행 기록을 `event_publication` 에 저장하는데, 테이블이 옛 모양이라 `Unknown column 'completion_attempts'` 로 실패하고 가챠권 발급과 미션 완료가 함께 롤백됨. v0.6.1 의 "DB 변경 없음" 기록은 틀렸음
   - `V21`: `event_publication` 에 `status`, `completion_attempts`, `last_resubmission_date` 추가. 서버 DB 에는 2026-11-28 에 적용 완료
