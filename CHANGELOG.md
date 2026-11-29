@@ -9,6 +9,17 @@
 
 ### In Progress
 
+## [v0.6.2] - 2026-11-29
+
+> 일정 출발 미션, 가챠권 출처 기록, 첫 오프라인 매장과 매장 전용 상품, 가챠권 발급 500 수정
+
+- 출발 미션
+  - `POST /api/itinerary/{id}/start`: 사용자가 일정의 최초 지점(첫째 날 첫 상세 일정의 장소)에서 출발을 누르면 서버가 `startedAt`을 기록하고 일정 상태를 IN_PROGRESS로 바꿈. 요청 본문은 현재 위치 `lat`, `lng`. 일정 기간 안이고 출발 지점 반경 안일 때만 되며, 한 일정에 한 번만 됨(다시 눌러도 처음 시각을 돌려줌). 동시에 눌러도 조건부 UPDATE로 한 번만 기록
+  - 출발 지점 좌표: 최초 지점이 좌표가 있는 한국관광공사 장소면 그 좌표와 기본 반경 150m(`departure.default-radius-m`), 좌표가 없는 앵커 장소는 `departure_points` 표(키워드, 좌표, 반경. KraftAdmin에서 관리)에서 찾음. 좌표를 정할 수 없는 일정은 출발 미션이 없음
+  - `GET /api/itinerary/{id}`, `GET /api/itinerary/current` 응답에 `status`, `startedAt`, `departure`(이름, 좌표, 반경) 추가. 다른 일정 편집 응답은 `departure`가 null
+  - 설정 `departure.verify-location`(환경 변수 `DEPARTURE_VERIFY_LOCATION`, 기본 켜짐)으로 위치 검사를 끌 수 있음. 서울에서 화성 일정을 시험하는 로컬용이며 운영에서는 켜 둠
+  - 서버 보상, 출발 전 사진 미션 제출 차단, 일정을 끝내는 API는 없음. 프론트가 `startedAt`으로 사진 미션을 잠그고, 앱이 종료일 뒤 트래킹을 스스로 멈춤
+  - `V23`: `itineraries.started_at`, `departure_points` 표 추가, "동탄 호수공원·동탄역"(한국관광공사 장소 "동탄호수공원"의 좌표, 반경 300m) 시드 (배포의 Flyway가 적용)
 - 가챠권 출처 기록
   - 가챠권을 받을 때 어디서 받았는지 이름을 `gacha_tickets.source_label`에 저장. 사진 미션은 장소 이름, 일정 완료는 "시군구 이름 · 주축제 이름"(첫 일정 기준)이며 일정이 지워져도 바뀌지 않음
   - `GET /api/gacha/tickets` 응답에 `eventType`, `sourceLabel`, `usedStoreName`(사용한 매장 이름) 추가. 출처가 기록되기 전에 받은 권은 `sourceLabel`이 "사진 미션 보상"/"일정 완료 보상" 기본 문구. 상태 필터는 서버에 없고 프론트가 `status`로 거름
