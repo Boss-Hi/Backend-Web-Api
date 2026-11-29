@@ -54,6 +54,12 @@ public class Itinerary extends BaseEntity {
     private ItineraryStatus status = ItineraryStatus.READY;
 
     /**
+     * 출발 시각. 사용자가 최초 지점에서 출발 미션을 누른 때이며, 출발 전에는 null
+     */
+    @Column(name = "started_at")
+    private java.time.LocalDateTime startedAt;
+
+    /**
      * 일정 생성에 적용한 설정. 이 설정이 생기기 전에 만든 일정은 null
      */
     @OneToOne(mappedBy = "itinerary", cascade = CascadeType.ALL, orphanRemoval = true)

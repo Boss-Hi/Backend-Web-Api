@@ -5,6 +5,9 @@ import com.bosshi.maeul.common.response.ApiResponse;
 import com.bosshi.maeul.itineraries.itinerary.dto.ItineraryGenerateDTO;
 import com.bosshi.maeul.itineraries.itinerary.entity.Itinerary;
 import com.bosshi.maeul.itineraries.itinerary.request.ItineraryGenerateRequest;
+import com.bosshi.maeul.itineraries.itinerary.request.ItineraryStartRequest;
+import com.bosshi.maeul.itineraries.itinerary.response.ItineraryStartResponse;
+import com.bosshi.maeul.itineraries.itinerary.service.ItineraryDepartureService;
 import com.bosshi.maeul.itineraries.itinerary.response.ItinerarySettingsResponse;
 import com.bosshi.maeul.itineraries.itinerary.response.ItineraryResponse;
 import com.bosshi.maeul.itineraries.itinerary.service.ItineraryMissionService;
@@ -32,11 +35,12 @@ import java.util.List;
 public class ItineraryController {
     private final ItineraryService itineraryService;
     private final ItineraryMissionService itineraryMissionService;
+    private final ItineraryDepartureService departureService;
 
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<ItineraryResponse>> show(@PathVariable Long id) {
         Itinerary itinerary = itineraryService.findById(id);
-        return ApiResponse.success(ItineraryResponse.from(itinerary));
+        return ApiResponse.success(ItineraryResponse.from(itinerary, departureService.departureSpot(itinerary).orElse(null)));
     }
 
     /**
@@ -86,7 +90,21 @@ public class ItineraryController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<ItineraryResponse>> current(@AuthenticationPrincipal CustomUserDetails userDetails) {
         Itinerary itinerary = itineraryService.getCurrent(userDetails.getId());
-        return ApiResponse.success(ItineraryResponse.from(itinerary));
+        return ApiResponse.success(ItineraryResponse.from(itinerary, departureService.departureSpot(itinerary).orElse(null)));
+    }
+
+    /**
+     * 출발 미션. 일정의 최초 지점에서 출발을 눌러 일정을 시작한다. 이미 출발했으면 처음 시각을 그대로 돌려준다.
+     */
+    @PostMapping("/{id}/start")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<ItineraryStartResponse>> start(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long id,
+            @Valid @RequestBody ItineraryStartRequest request
+    ) {
+        Itinerary itinerary = departureService.start(userDetails.getId(), id, request.getLat(), request.getLng());
+        return ApiResponse.success(ItineraryStartResponse.from(itinerary));
     }
 
     /*@PutMapping("/{id}")

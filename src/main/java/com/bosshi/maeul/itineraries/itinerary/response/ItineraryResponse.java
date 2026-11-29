@@ -1,5 +1,6 @@
 package com.bosshi.maeul.itineraries.itinerary.response;
 
+import com.bosshi.maeul.itineraries.itinerary.dto.DepartureSpot;
 import com.bosshi.maeul.itineraries.itinerary.entity.Itinerary;
 import com.bosshi.maeul.itineraries.itinerary.entity.ItineraryDay;
 import com.bosshi.maeul.itineraries.itinerary.entity.ItinerarySchedule;
@@ -10,6 +11,7 @@ import lombok.Builder;
 import lombok.Getter;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.Collections;
 import java.util.List;
@@ -29,9 +31,21 @@ public class ItineraryResponse {
 
     private TourResponse tour;
 
+    private com.bosshi.maeul.itineraries.itinerary.type.ItineraryStatus status;
+
+    /** 출발 시각. 출발 전이면 null */
+    private LocalDateTime startedAt;
+
+    /** 출발 지점. 상세 조회와 현재 일정 조회에만 채우며, 좌표를 정할 수 없는 일정은 null (출발 미션 없음) */
+    private DepartureResponse departure;
+
     private List<ItineraryDayResponse> days;
 
     public static ItineraryResponse from(Itinerary itinerary) {
+        return from(itinerary, null);
+    }
+
+    public static ItineraryResponse from(Itinerary itinerary, DepartureSpot departureSpot) {
         if (itinerary == null) {
             return null;
         }
@@ -47,8 +61,26 @@ public class ItineraryResponse {
                 .startDate(itinerary.getStartDate())
                 .endDate(itinerary.getEndDate())
                 .tour(TourResponse.from(itinerary.getTour()))
+                .status(itinerary.getStatus())
+                .startedAt(itinerary.getStartedAt())
+                .departure(departureSpot == null ? null : DepartureResponse.from(departureSpot))
                 .days(dayResponses)
                 .build();
+    }
+
+    @Getter
+    @Builder
+    public static class DepartureResponse {
+
+        private String name;
+        private double latitude;
+        private double longitude;
+        /** 출발 허용 반경(미터) */
+        private int radiusM;
+
+        public static DepartureResponse from(DepartureSpot spot) {
+            return DepartureResponse.builder().name(spot.name()).latitude(spot.latitude()).longitude(spot.longitude()).radiusM(spot.radiusM()).build();
+        }
     }
 
     @Getter

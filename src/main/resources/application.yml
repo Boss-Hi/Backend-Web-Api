@@ -163,6 +163,10 @@ photo-mission:
   exif-max-minutes: ${PHOTO_MISSION_EXIF_MAX_MINUTES:30}
   max-image-bytes: 5242880
 
+departure:
+  verify-location: ${DEPARTURE_VERIFY_LOCATION:true} # false 면 출발 때 위치 반경 검사를 건너뜀 (로컬 시험용, 운영에서는 켜 둔다)
+  default-radius-m: ${DEPARTURE_DEFAULT_RADIUS_M:150} # 한국관광공사 장소를 출발 지점으로 쓸 때의 허용 반경
+
 app-install:
   android-url: ${APP_STORE_ANDROID_URL:} # 비어 있으면 그 플랫폼은 "준비 중"
   ios-url: ${APP_STORE_IOS_URL:}
