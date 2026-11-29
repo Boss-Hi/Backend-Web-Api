@@ -11,15 +11,22 @@ import com.bosshi.maeul.itineraries.itinerary.filter.TourFilteringService;
 import com.bosshi.maeul.itineraries.itinerary.generator.impl.ItineraryGeneratorImpl;
 import com.bosshi.maeul.itineraries.itinerary.repository.ItineraryRepository;
 import com.bosshi.maeul.itineraries.itinerary.request.ItineraryUpdateRequest;
+import com.bosshi.maeul.itineraries.itinerary.type.ItineraryStatus;
 import com.bosshi.maeul.itineraries.itinerary.type.Pace;
 import com.bosshi.maeul.itineraries.openapi.entity.Tour;
 import com.bosshi.maeul.itineraries.openapi.repository.TourRepository;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -43,7 +50,12 @@ public class ItineraryService {
     private final ItineraryGeneratorImpl itineraryGenerator;
     private final SurveyAnswerClient surveyAnswerClient;
     private final ApplicationEventPublisher eventPublisher;
+    private final Clock clock;
 
+    /** 내 일정 목록 순서: 시작일 최신순, 같은 시작일은 나중에 만든 일정이 위 */
+    private static final Sort MY_ITINERARIES_ORDER = Sort.by(Sort.Order.desc("startDate"), Sort.Order.desc("id"));
+
+    @Autowired
     public ItineraryService(
             TourRepository tourRepository,
             TourFilteringService tourFilteringService,
@@ -51,6 +63,18 @@ public class ItineraryService {
             ItineraryGeneratorImpl itineraryGenerator,
             SurveyAnswerClient surveyAnswerClient,
             ApplicationEventPublisher eventPublisher) {
+        this(tourRepository, tourFilteringService, itineraryRepository, itineraryGenerator, surveyAnswerClient, eventPublisher,
+                Clock.systemDefaultZone());
+    }
+
+    ItineraryService(
+            TourRepository tourRepository,
+            TourFilteringService tourFilteringService,
+            ItineraryRepository itineraryRepository,
+            ItineraryGeneratorImpl itineraryGenerator,
+            SurveyAnswerClient surveyAnswerClient,
+            ApplicationEventPublisher eventPublisher,
+            Clock clock) {
 
         this.tourRepository = tourRepository;
         this.tourFilteringService = tourFilteringService;
@@ -58,6 +82,7 @@ public class ItineraryService {
         this.itineraryGenerator = itineraryGenerator;
         this.surveyAnswerClient = surveyAnswerClient;
         this.eventPublisher = eventPublisher;
+        this.clock = clock;
     }
     /**
      * 사용자가 MainFestival을 선택하고 일정 생성을 요청합니다.
@@ -134,8 +159,40 @@ public class ItineraryService {
                 .orElseThrow(() -> new IllegalArgumentException("일정을 찾을 수 없습니다: "));
     }
 
+    /** 본인이 만든 지우지 않은 일정. 남의 일정이나 지운 일정은 없는 일정과 같이 다룬다 */
+    @Transactional(readOnly = true)
+    public Itinerary getOwned(Long userId, Long itineraryId) {
+        return itineraryRepository.findById(itineraryId)
+                .filter(found -> found.getUserId().equals(userId) && !found.isDeleted())
+                .orElseThrow(() -> new IllegalArgumentException("일정을 찾을 수 없습니다: " + itineraryId));
+    }
+
+    /**
+     * 내 일정 목록. state 를 주면 그 일정 상태만, 없으면 전부. 순서는 요청과 관계없이 시작일 최신순이다
+     */
+    @Transactional(readOnly = true)
+    public Page<Itinerary> findMine(Long userId, ItineraryStatus state, Pageable pageable) {
+        Pageable ordered = PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), MY_ITINERARIES_ORDER);
+        LocalDate today = LocalDate.now(clock);
+        if (state == null) {
+            return itineraryRepository.findByUserIdAndDeletedAtIsNull(userId, ordered);
+        }
+        return switch (state) {
+            case ENDED -> itineraryRepository.findByUserIdAndDeletedAtIsNullAndEndDateBefore(userId, today, ordered);
+            case IN_PROGRESS -> itineraryRepository
+                    .findByUserIdAndDeletedAtIsNullAndEndDateGreaterThanEqualAndStartedAtIsNotNull(userId, today, ordered);
+            case READY -> itineraryRepository
+                    .findByUserIdAndDeletedAtIsNullAndEndDateGreaterThanEqualAndStartedAtIsNull(userId, today, ordered);
+        };
+    }
+
+    /** 오늘 기준 일정 상태 */
+    public ItineraryStatus stateOf(Itinerary itinerary) {
+        return itinerary.stateOn(LocalDate.now(clock));
+    }
+
     public Itinerary getCurrent(Long userId) {
-        return itineraryRepository.findFirstByUserIdAndEndDateGreaterThanEqualOrderByStartDateDesc(userId, LocalDate.now())
+        return itineraryRepository.findFirstByUserIdAndEndDateGreaterThanEqualOrderByStartDateDesc(userId, LocalDate.now(clock))
                 .orElseThrow(() -> new IllegalArgumentException("일정을 찾을 수 없습니다: "));
     }
 

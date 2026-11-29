@@ -89,6 +89,17 @@ public class Itinerary extends BaseEntity {
     @Builder.Default
     private List<ItineraryMissionMapping> itineraryMissionMappings = new ArrayList<>();
 
+    /**
+     * 일정 상태. 종료일이 지났으면 종료, 그 전에 출발했으면 진행 중, 아니면 예정이다.
+     * 저장된 status 는 종료로 바뀌지 않으므로 응답에는 이 값을 쓴다.
+     */
+    public ItineraryStatus stateOn(LocalDate today) {
+        if (endDate.isBefore(today)) {
+            return ItineraryStatus.ENDED;
+        }
+        return startedAt != null ? ItineraryStatus.IN_PROGRESS : ItineraryStatus.READY;
+    }
+
     @Transient
     public List<Mission> getMissions() {
         return this.itineraryMissionMappings.stream()

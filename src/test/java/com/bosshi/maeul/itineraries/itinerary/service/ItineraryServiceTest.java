@@ -9,6 +9,7 @@ import com.bosshi.maeul.itineraries.itinerary.event.ItineraryPeriodChangedEvent;
 import com.bosshi.maeul.itineraries.itinerary.filter.TourFilteringService;
 import com.bosshi.maeul.itineraries.itinerary.generator.impl.ItineraryGeneratorImpl;
 import com.bosshi.maeul.itineraries.itinerary.repository.ItineraryRepository;
+import com.bosshi.maeul.itineraries.itinerary.type.ItineraryStatus;
 import com.bosshi.maeul.itineraries.itinerary.type.Pace;
 import com.bosshi.maeul.itineraries.openapi.entity.Tour;
 import com.bosshi.maeul.itineraries.openapi.repository.TourRepository;
@@ -17,8 +18,11 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -37,6 +41,8 @@ class ItineraryServiceTest {
     private final SurveyAnswerClient surveyAnswerClient = mock(SurveyAnswerClient.class);
     private final ItineraryGeneratorImpl router = mock(ItineraryGeneratorImpl.class);
     private final ApplicationEventPublisher eventPublisher = mock(ApplicationEventPublisher.class);
+    private final ItineraryRepository repository = mock(ItineraryRepository.class);
+    private static final LocalDate TODAY = LocalDate.of(2026, 11, 29);
     private ItineraryService service;
 
     @BeforeEach
@@ -46,14 +52,44 @@ class ItineraryServiceTest {
                 Tour.builder().contentId("1").title("서울 불꽃축제").lDongRegnCd("11").lDongSignguCd("110").build()));
         TourFilteringService filtering = mock(TourFilteringService.class);
         when(filtering.filterTourByCategories(any())).thenReturn(List.of());
-        ItineraryRepository repository = mock(ItineraryRepository.class);
         when(repository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(router.generateItinerary(any())).thenAnswer(invocation -> {
             ItineraryGenerateDTO dto = invocation.getArgument(0);
             return Itinerary.builder().id(5L).userId(dto.getUserId()).tour(dto.getTour())
                     .startDate(dto.getStartDate()).endDate(dto.getEndDate()).itineraryDays(new ArrayList<>()).build();
         });
-        service = new ItineraryService(tourRepository, filtering, repository, router, surveyAnswerClient, eventPublisher);
+        ZoneId zone = ZoneId.of("Asia/Seoul");
+        Clock clock = Clock.fixed(TODAY.atTime(12, 0).atZone(zone).toInstant(), zone);
+        service = new ItineraryService(tourRepository, filtering, repository, router, surveyAnswerClient, eventPublisher, clock);
+    }
+
+    @Test
+    @DisplayName("일정 상태: 종료일 당일까지는 출발 여부로 예정과 진행 중을 가르고, 종료일이 지나면 출발과 관계없이 종료다")
+    void stateFromEndDateAndDeparture() {
+        LocalDateTime departed = TODAY.minusDays(1).atTime(10, 0);
+
+        assertThat(service.stateOf(itinerary(7L, TODAY, null))).isEqualTo(ItineraryStatus.READY);
+        assertThat(service.stateOf(itinerary(7L, TODAY, departed))).isEqualTo(ItineraryStatus.IN_PROGRESS);
+        assertThat(service.stateOf(itinerary(7L, TODAY.minusDays(1), null))).isEqualTo(ItineraryStatus.ENDED);
+        assertThat(service.stateOf(itinerary(7L, TODAY.minusDays(1), departed))).isEqualTo(ItineraryStatus.ENDED);
+    }
+
+    @Test
+    @DisplayName("상세 조회는 본인의 지우지 않은 일정만 돌려주고, 남의 일정과 지운 일정은 없는 일정으로 다룬다")
+    void getOwnedOnlyReturnsOwnLiveItinerary() {
+        Itinerary own = itinerary(7L, TODAY, null);
+        Itinerary deleted = itinerary(7L, TODAY, null);
+        deleted.softDelete();
+        when(repository.findById(1L)).thenReturn(Optional.of(own));
+        when(repository.findById(2L)).thenReturn(Optional.of(deleted));
+
+        assertThat(service.getOwned(7L, 1L)).isSameAs(own);
+        assertThatThrownBy(() -> service.getOwned(8L, 1L)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> service.getOwned(7L, 2L)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private static Itinerary itinerary(Long userId, LocalDate endDate, LocalDateTime startedAt) {
+        return Itinerary.builder().userId(userId).startDate(endDate.minusDays(1)).endDate(endDate).startedAt(startedAt).build();
     }
 
     @Test

@@ -1,6 +1,9 @@
 package com.bosshi.maeul.itineraries.itinerary.repository;
 
 import com.bosshi.maeul.itineraries.itinerary.entity.Itinerary;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -18,6 +21,19 @@ public interface ItineraryRepository extends JpaRepository<Itinerary, Long> {
     @Query("UPDATE Itinerary i SET i.startedAt = :now, i.status = com.bosshi.maeul.itineraries.itinerary.type.ItineraryStatus.IN_PROGRESS "
             + "WHERE i.id = :id AND i.startedAt IS NULL")
     int markStarted(@Param("id") Long id, @Param("now") LocalDateTime now);
+
+    // 내 일정 목록: 전체, 종료(종료일 지남), 진행 중(출발함), 예정(출발 전)
+    @EntityGraph(attributePaths = "tour")
+    Page<Itinerary> findByUserIdAndDeletedAtIsNull(Long userId, Pageable pageable);
+
+    @EntityGraph(attributePaths = "tour")
+    Page<Itinerary> findByUserIdAndDeletedAtIsNullAndEndDateBefore(Long userId, LocalDate today, Pageable pageable);
+
+    @EntityGraph(attributePaths = "tour")
+    Page<Itinerary> findByUserIdAndDeletedAtIsNullAndEndDateGreaterThanEqualAndStartedAtIsNotNull(Long userId, LocalDate today, Pageable pageable);
+
+    @EntityGraph(attributePaths = "tour")
+    Page<Itinerary> findByUserIdAndDeletedAtIsNullAndEndDateGreaterThanEqualAndStartedAtIsNull(Long userId, LocalDate today, Pageable pageable);
 
     // endDate가 현재 날짜(currentDate)보다 크거나 같은 일정 중에서
     // 시작일이 가장 최근인 일정 하나를 가져옵니다.

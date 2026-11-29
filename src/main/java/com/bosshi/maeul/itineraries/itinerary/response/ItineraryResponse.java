@@ -4,6 +4,7 @@ import com.bosshi.maeul.itineraries.itinerary.dto.DepartureSpot;
 import com.bosshi.maeul.itineraries.itinerary.entity.Itinerary;
 import com.bosshi.maeul.itineraries.itinerary.entity.ItineraryDay;
 import com.bosshi.maeul.itineraries.itinerary.entity.ItinerarySchedule;
+import com.bosshi.maeul.itineraries.itinerary.type.ItineraryStatus;
 import com.bosshi.maeul.location.entity.LocationMapping;
 import com.bosshi.maeul.itineraries.openapi.response.TourResponse;
 import com.fasterxml.jackson.annotation.JsonFormat;
@@ -31,7 +32,8 @@ public class ItineraryResponse {
 
     private TourResponse tour;
 
-    private com.bosshi.maeul.itineraries.itinerary.type.ItineraryStatus status;
+    /** 일정 상태(조회한 날 기준). 저장된 값이 아니라 종료일과 출발 여부로 정한다 */
+    private ItineraryStatus status;
 
     /** 출발 시각. 출발 전이면 null */
     private LocalDateTime startedAt;
@@ -41,11 +43,7 @@ public class ItineraryResponse {
 
     private List<ItineraryDayResponse> days;
 
-    public static ItineraryResponse from(Itinerary itinerary) {
-        return from(itinerary, null);
-    }
-
-    public static ItineraryResponse from(Itinerary itinerary, DepartureSpot departureSpot) {
+    public static ItineraryResponse from(Itinerary itinerary, ItineraryStatus state, DepartureSpot departureSpot) {
         if (itinerary == null) {
             return null;
         }
@@ -61,7 +59,7 @@ public class ItineraryResponse {
                 .startDate(itinerary.getStartDate())
                 .endDate(itinerary.getEndDate())
                 .tour(TourResponse.from(itinerary.getTour()))
-                .status(itinerary.getStatus())
+                .status(state)
                 .startedAt(itinerary.getStartedAt())
                 .departure(departureSpot == null ? null : DepartureResponse.from(departureSpot))
                 .days(dayResponses)

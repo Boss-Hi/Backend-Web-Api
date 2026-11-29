@@ -10,12 +10,17 @@ import com.bosshi.maeul.itineraries.itinerary.response.ItineraryStartResponse;
 import com.bosshi.maeul.itineraries.itinerary.service.ItineraryDepartureService;
 import com.bosshi.maeul.itineraries.itinerary.response.ItinerarySettingsResponse;
 import com.bosshi.maeul.itineraries.itinerary.response.ItineraryResponse;
+import com.bosshi.maeul.itineraries.itinerary.response.ItinerarySummaryResponse;
+import com.bosshi.maeul.itineraries.itinerary.type.ItineraryStatus;
 import com.bosshi.maeul.itineraries.itinerary.service.ItineraryMissionService;
 import com.bosshi.maeul.itineraries.itinerary.service.ItineraryService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -37,10 +42,30 @@ public class ItineraryController {
     private final ItineraryMissionService itineraryMissionService;
     private final ItineraryDepartureService departureService;
 
+    /**
+     * 내 일정 목록 (시작일 최신순). state(READY, IN_PROGRESS, ENDED)를 주면 그 일정 상태만, 없으면 전부.
+     * page(0부터), size(기본 20)로 나눠 조회한다
+     */
+    @GetMapping
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<Page<ItinerarySummaryResponse>>> index(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @RequestParam(required = false) ItineraryStatus state,
+            @PageableDefault(size = 20) Pageable pageable
+    ) {
+        Page<Itinerary> itineraries = itineraryService.findMine(userDetails.getId(), state, pageable);
+        return ApiResponse.success(itineraries.map(itinerary ->
+                ItinerarySummaryResponse.from(itinerary, itineraryService.stateOf(itinerary))));
+    }
+
     @GetMapping("/{id}")
-    public ResponseEntity<ApiResponse<ItineraryResponse>> show(@PathVariable Long id) {
-        Itinerary itinerary = itineraryService.findById(id);
-        return ApiResponse.success(ItineraryResponse.from(itinerary, departureService.departureSpot(itinerary).orElse(null)));
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<ItineraryResponse>> show(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long id
+    ) {
+        Itinerary itinerary = itineraryService.getOwned(userDetails.getId(), id);
+        return ApiResponse.success(detail(itinerary));
     }
 
     /**
@@ -90,7 +115,12 @@ public class ItineraryController {
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<ApiResponse<ItineraryResponse>> current(@AuthenticationPrincipal CustomUserDetails userDetails) {
         Itinerary itinerary = itineraryService.getCurrent(userDetails.getId());
-        return ApiResponse.success(ItineraryResponse.from(itinerary, departureService.departureSpot(itinerary).orElse(null)));
+        return ApiResponse.success(detail(itinerary));
+    }
+
+    private ItineraryResponse detail(Itinerary itinerary) {
+        return ItineraryResponse.from(itinerary, itineraryService.stateOf(itinerary),
+                departureService.departureSpot(itinerary).orElse(null));
     }
 
     /**
