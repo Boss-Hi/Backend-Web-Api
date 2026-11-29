@@ -13,7 +13,7 @@ public record PhotoMissionResponse(Long id, String placeName, List<ReferencePhot
     public record ReferencePhotoResponse(Long id, String imageUrl) {
     }
 
-    static PhotoMissionResponse from(PhotoMissionService.MissionView view) {
+    public static PhotoMissionResponse from(PhotoMissionService.MissionView view) {
         return new PhotoMissionResponse(view.mission().getId(), view.place().getName(),
                 view.referencePhotos().stream().map(p -> new ReferencePhotoResponse(p.id(), p.imageUrl())).toList(),
                 view.mission().getStatus(), view.remainingAttempts(), view.mission().getStartDate(), view.mission().getEndDate());

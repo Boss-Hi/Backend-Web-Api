@@ -184,7 +184,13 @@ public class PhotoMissionService {
         if (itinerary.isEmpty()) {
             return List.of();
         }
-        List<PhotoMission> missions = missionRepository.findByItineraryIdInAndDeletedAtIsNull(List.of(itinerary.get().getId()));
+        return forItinerary(itinerary.get().getId());
+    }
+
+    /** 일정에 붙은 사진 미션과 오늘 남은 시도 횟수 */
+    public List<MissionView> forItinerary(Long itineraryId) {
+        LocalDate today = LocalDate.now(clock);
+        List<PhotoMission> missions = missionRepository.findByItineraryIdInAndDeletedAtIsNull(List.of(itineraryId));
         Map<Long, PhotoMissionPlace> places = placeRepository.findAllById(missions.stream().map(PhotoMission::getPlaceId).toList()).stream()
                 .collect(Collectors.toMap(PhotoMissionPlace::getId, Function.identity()));
         return missions.stream()

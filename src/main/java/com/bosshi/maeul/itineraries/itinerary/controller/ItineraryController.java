@@ -6,7 +6,9 @@ import com.bosshi.maeul.itineraries.itinerary.dto.ItineraryGenerateDTO;
 import com.bosshi.maeul.itineraries.itinerary.entity.Itinerary;
 import com.bosshi.maeul.itineraries.itinerary.request.ItineraryGenerateRequest;
 import com.bosshi.maeul.itineraries.itinerary.request.ItineraryStartRequest;
+import com.bosshi.maeul.itineraries.itinerary.response.ItineraryMissionsResponse;
 import com.bosshi.maeul.itineraries.itinerary.response.ItineraryStartResponse;
+import com.bosshi.maeul.itineraries.itinerary.service.ItineraryMissionQueryService;
 import com.bosshi.maeul.itineraries.itinerary.service.ItineraryDepartureService;
 import com.bosshi.maeul.itineraries.itinerary.response.ItinerarySettingsResponse;
 import com.bosshi.maeul.itineraries.itinerary.response.ItineraryResponse;
@@ -41,6 +43,7 @@ public class ItineraryController {
     private final ItineraryService itineraryService;
     private final ItineraryMissionService itineraryMissionService;
     private final ItineraryDepartureService departureService;
+    private final ItineraryMissionQueryService missionQueryService;
 
     /**
      * 내 일정 목록 (시작일 최신순). state(READY, IN_PROGRESS, ENDED)를 주면 그 일정 상태만, 없으면 전부.
@@ -119,8 +122,20 @@ public class ItineraryController {
     }
 
     private ItineraryResponse detail(Itinerary itinerary) {
-        return ItineraryResponse.from(itinerary, itineraryService.stateOf(itinerary),
-                departureService.departureSpot(itinerary).orElse(null));
+        return ItineraryResponse.from(itinerary, itineraryService.stateOf(itinerary), missionQueryService.missionsOf(itinerary));
+    }
+
+    /**
+     * 일정에 연결된 미션 전부(출발 미션, 사진 미션, 기타 미션). 상세 일정에 딸린 것은 scheduleId 로 구분한다.
+     */
+    @GetMapping("/{id}/missions")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<ItineraryMissionsResponse>> missions(
+            @AuthenticationPrincipal CustomUserDetails userDetails,
+            @PathVariable Long id
+    ) {
+        Itinerary itinerary = itineraryService.getOwned(userDetails.getId(), id);
+        return ApiResponse.success(ItineraryMissionsResponse.from(itinerary, missionQueryService.missionsOf(itinerary)));
     }
 
     /**

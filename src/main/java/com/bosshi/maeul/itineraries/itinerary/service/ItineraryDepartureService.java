@@ -80,7 +80,7 @@ public class ItineraryDepartureService {
         return itineraryRepository.findById(itineraryId).orElseThrow();
     }
 
-    private Optional<ItinerarySchedule> firstSchedule(Itinerary itinerary) {
+    Optional<ItinerarySchedule> firstSchedule(Itinerary itinerary) {
         if (itinerary.getItineraryDays() == null) {
             return Optional.empty();
         }
@@ -92,7 +92,7 @@ public class ItineraryDepartureService {
                         .min(Comparator.comparing(ItinerarySchedule::getSequence)));
     }
 
-    private Optional<DepartureSpot> spotOf(ItinerarySchedule schedule) {
+    Optional<DepartureSpot> spotOf(ItinerarySchedule schedule) {
         Tour tour = schedule.getTour();
         if (tour != null && hasCoordinates(tour)) {
             return Optional.of(new DepartureSpot(tour.getTitle(), tour.getMapY(), tour.getMapX(), defaultRadiusM));
