@@ -2,6 +2,7 @@ package com.bosshi.maeul.user.response;
 
 import com.bosshi.maeul.user.entity.Profile;
 import com.bosshi.maeul.user.entity.User;
+import com.bosshi.maeul.user.type.UserRole;
 
 public record ProfileResponse(
         Long userId,
@@ -12,7 +13,8 @@ public record ProfileResponse(
         String avatarUrl,
         int year,
         int month,
-        int day
+        int day,
+        UserRole role
 ) {
 
     public static ProfileResponse from(Profile profile) {
@@ -26,7 +28,8 @@ public record ProfileResponse(
                 profile.getAvatarUrl(),
                 profile.getYear(),
                 profile.getMonth(),
-                profile.getDay()
+                profile.getDay(),
+                user.getRole()
         );
     }
 }
